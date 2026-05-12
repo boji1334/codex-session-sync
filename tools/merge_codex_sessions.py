@@ -3,9 +3,11 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
 import shutil
 import sqlite3
+import subprocess
 import sys
 from dataclasses import dataclass
 from datetime import datetime, timezone
@@ -128,6 +130,13 @@ def main() -> int:
             print("Dry run only. Re-run with --apply to write changes.")
             return 0
 
+        if not args.force and codex_is_running():
+            raise RuntimeError(
+                "Codex appears to be running. Close Codex completely, then run "
+                "again. Use --force only if you are sure no Codex process is "
+                "using the database."
+            )
+
         backup_path = backup_database(conn, codex_home, state_db)
         conn.execute("BEGIN IMMEDIATE")
 
@@ -204,6 +213,11 @@ def parse_args() -> argparse.Namespace:
         action="store_false",
         help="Only rebuild/relink missing index rows; do not rewrite model_provider.",
     )
+    parser.add_argument(
+        "--force",
+        action="store_true",
+        help="Apply even if a Codex process appears to be running.",
+    )
     parser.set_defaults(normalize_provider=True)
     return parser.parse_args()
 
@@ -235,6 +249,71 @@ def validate_database(conn: sqlite3.Connection) -> None:
             "unsupported Codex state schema; missing threads columns: "
             + ", ".join(missing)
         )
+
+
+def codex_is_running() -> bool:
+    current_pid = os.getpid()
+    if os.name == "nt":
+        return windows_codex_is_running(current_pid)
+    return posix_codex_is_running(current_pid)
+
+
+def windows_codex_is_running(current_pid: int) -> bool:
+    try:
+        result = subprocess.run(
+            ["tasklist", "/FO", "CSV", "/NH"],
+            text=True,
+            capture_output=True,
+            check=False,
+        )
+    except OSError:
+        return False
+    if result.returncode != 0:
+        return False
+
+    for line in result.stdout.splitlines():
+        parts = [part.strip('"') for part in line.split('","')]
+        if len(parts) < 2:
+            continue
+        name = parts[0].lower()
+        try:
+            pid = int(parts[1])
+        except ValueError:
+            pid = -1
+        if pid == current_pid:
+            continue
+        if name in {"codex.exe", "codex"}:
+            return True
+    return False
+
+
+def posix_codex_is_running(current_pid: int) -> bool:
+    try:
+        result = subprocess.run(
+            ["ps", "-eo", "pid=,comm="],
+            text=True,
+            capture_output=True,
+            check=False,
+        )
+    except OSError:
+        return False
+    if result.returncode != 0:
+        return False
+
+    for line in result.stdout.splitlines():
+        stripped = line.strip()
+        if not stripped:
+            continue
+        pid_text, _, command = stripped.partition(" ")
+        try:
+            pid = int(pid_text)
+        except ValueError:
+            continue
+        if pid == current_pid:
+            continue
+        if Path(command).name.lower() == "codex":
+            return True
+    return False
 
 
 def scan_rollouts(codex_home: Path) -> list[Rollout]:

@@ -19,17 +19,18 @@
 
 API 登录：
 
-1. 关闭 Codex。
+1. 关闭 Codex，确保后台没有 Codex 进程。
 2. 打开 [CC Switch Codex Setup](https://boji1334.github.io/cc-switch-codex-setup/)。
 3. 按页面提示安装 CC Switch，输入 sub2api 地址和 API Key，一键导入并保存配置。
-4. 运行：
+4. 如果你的 sub2api 平台要求 provider 名为 `sub2api`，确认 `config.toml` 里是 `model_provider = "sub2api"`。
+5. 运行：
 
    ```powershell
    cd path\to\codex-session-sync
    .\codex-unify-sessions.bat
    ```
 
-5. 打开 Codex。
+6. 打开 Codex。
 
 账号登录：
 
@@ -48,17 +49,18 @@ API 登录：
 
 API 登录：
 
-1. 关闭 Codex。
+1. 关闭 Codex，确保后台没有 Codex 进程。
 2. 打开 [CC Switch Codex Setup](https://boji1334.github.io/cc-switch-codex-setup/)。
 3. 按页面提示安装 CC Switch，输入 sub2api 地址和 API Key，一键导入并保存配置。
-4. 运行：
+4. 如果你的 sub2api 平台要求 provider 名为 `sub2api`，确认 `config.toml` 里是 `model_provider = "sub2api"`。
+5. 运行：
 
    ```bash
    cd /path/to/codex-session-sync
    sh ./codex-unify-sessions.sh
    ```
 
-5. 打开 Codex。
+6. 打开 Codex。
 
 账号登录：
 
@@ -75,7 +77,7 @@ API 登录：
 
 脚本支持 Windows、macOS、Linux。Windows 用 `.bat`，macOS/Linux 用 `.sh`，底层都是同一个 Python 合并逻辑。
 
-CC Switch 页面默认导入的 Codex provider 名是 `boji1334`，本仓库的同步脚本会自动读取当前 provider，所以不用手动指定。
+同步脚本会自动读取当前 `config.toml` 的 `model_provider`。如果你的 sub2api 部署固定使用 `sub2api`，就保持 `model_provider = "sub2api"`，不要切成别的 provider 名。
 
 ## 复现步骤
 
