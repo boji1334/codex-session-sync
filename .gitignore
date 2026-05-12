@@ -1,0 +1,21 @@
+# Local Codex data can contain API keys, account data, chat history, logs, and paths.
+.codex/
+*.sqlite
+*.sqlite-*
+*.jsonl
+
+# Local credentials and machine-specific config.
+auth.json
+config.toml
+.env
+.env.*
+
+# Backups and logs.
+*.bak
+*.log
+*.backup-*
+session-sync-backups/
+
+# Python cache.
+__pycache__/
+*.pyc
